@@ -1,98 +1,55 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import {View,Text,FlatList,TouchableOpacity} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
-
-export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+type Snack = {
+    snackName: string,
+    snackPrice: string
 }
 
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
+export default function Home(){
+
+        const [allSnack, setAllSnack] = useState<Snack[]>([])
+
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    useEffect(() => {
+        loadSnack()
+    }, [allSnack])
+
+    async function loadSnack() {
+        const data = await AsyncStorage.getItem("snack")
+        if(data != null){   
+            setAllSnack(JSON.parse(data))
+        }
+    }
+
+    async function removeSnack(index : number){
+        const newSnack = allSnack.filter((_,i) => i != index)
+        setAllSnack(newSnack)
+        await AsyncStorage.setItem("snack",JSON.stringify(newSnack))
+
+    }
+
+    return(
+        <View>
+            <Text style={{textAlign:"center", marginBottom:10, marginTop:10,fontWeight:700,backgroundColor:"black",color:"white",padding:10}}>รายชื่อขนมในร้าน</Text>
+
+        <FlatList        
+        data={allSnack}
+        keyExtractor={(_,i) => i.toString()}
+        renderItem={({item,index})=>(
+            <View style={{padding:15, backgroundColor:"#DAA520",margin:5,borderRadius:5,width:350,marginLeft:20}}> 
+        <Text style={{color:"white"}}>ชื่อ : {item.snackName.toString()}</Text>
+         <Text style={{color:"white"}}>ราคา : {item.snackPrice.toString()}</Text>
+         <TouchableOpacity onPress={()=>removeSnack(index)}>
+            <Text style={{color:"white", backgroundColor:"#8B0000",width:50,textAlign:"center",padding:3,marginTop:10}}>ลบ</Text>
+         </TouchableOpacity>
+         <Text>--------------------------------------</Text>
+             </View>
+       
+        )}
+        />
+
+        </View>
+    )
+}
